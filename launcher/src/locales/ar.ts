@@ -278,6 +278,7 @@ export default {
   "Downloading…": "جارٍ التنزيل…",
   "Draw distance scale": "مقياس مسافة الرسم",
   "Drive-By Aim": "التصويب من المركبة",
+  "Compact": "مضغوط",
   "Performance overlay size": "حجم عرض مؤشرات الأداء",
   "PlayStation input": "إدخال PlayStation",
   "Native input": "مباشر",

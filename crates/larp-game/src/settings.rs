@@ -331,7 +331,7 @@ const DRAW_SCALE: &[Choice] = &[
     c("150%", 1.50),
 ];
 const PANEL_SCALES: &[Choice] = &[
-    c("50%", 0.5),
+    c("compact", 0.5),
     c("75%", 0.75),
     c("100%", 1.0),
     c("125%", 1.25),
@@ -767,7 +767,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "panel_scale",
         page: Page::Picture,
         label: "Performance overlay size",
-        about: "Resize the F9 performance overlay and its text. Large sizes shrink to fit the screen.",
+        about: "Compact uses 75% text with tighter spacing. Large sizes shrink to fit the screen.",
         target: Target::PanelScale,
         choices: PANEL_SCALES,
         when: When::Now,
@@ -940,7 +940,9 @@ mod tests {
         assert_eq!(def.env, Some("LARP_PANEL_SCALE"));
         assert!(def.label.len() < 32 && lines(def.about, 74) <= 2);
         assert_eq!(def.choices.len(), 6);
-        for (choice, percent) in def.choices.iter().zip([50, 75, 100, 125, 150, 200]) {
+        assert_eq!(def.choices[0].text, "compact");
+        assert_eq!(def.choices[0].value, 0.5);
+        for (choice, percent) in def.choices[1..].iter().zip([75, 100, 125, 150, 200]) {
             assert_eq!(choice.text, format!("{percent}%"));
             assert_eq!(choice.value, f64::from(percent) / 100.0);
         }

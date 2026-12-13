@@ -160,12 +160,13 @@ pub(crate) fn hide_corner() {
     take_away(Place::Corner);
 }
 
-/// F9 size relative to the monitor's text scale.
+/// The former 50% choice now selects compact spacing with 75% text.
+const COMPACT_PANEL: u32 = 50;
 static PANEL_PERCENT: AtomicU32 = AtomicU32::new(100);
 
-/// Resize the F9 panel on its next drawing, within 50% to 200%.
+/// Resize the F9 panel on its next drawing, using the selected layout.
 pub fn ask_panel_scale(percent: u32) {
-    PANEL_PERCENT.store(percent.clamp(50, 200), Ordering::Relaxed);
+    PANEL_PERCENT.store(percent.clamp(COMPACT_PANEL, 200), Ordering::Relaxed);
 }
 
 /// The requested F9 size before fitting the panel to the output.
@@ -659,24 +660,11 @@ fn raster(panel: &Panel, look: Look) -> Picture {
             if c == ' ' {
                 continue;
             }
+            let glyph = font::glyph(c);
             let left = look.margin + column * CELL_W + big;
             // The picture's pixels for one of the glyph's.
             let k = look.scale * big as f32;
             let (x0, y0) = (px(left), px(top));
-            // Preserve single-pixel strokes at native size in both F9 modes.
-            if k == 0.5 {
-                for (dy, bits) in font::rows(c).into_iter().enumerate() {
-                    let y = y0 + dy as u32;
-                    for dx in 0..font::WIDTH {
-                        let x = x0 + dx as u32;
-                        if x < width && y < height && bits & (1 << (font::WIDTH - 1 - dx)) != 0 {
-                            pixels[(y * width + x) as usize] = colour;
-                        }
-                    }
-                }
-                continue;
-            }
-            let glyph = font::glyph(c);
             // Sampling below uses the rounded origin. Rounding the far
             // edge separately can lose the final partial column or row.
             let x1 = (x0 + (glyph[0].len() as f32 * k).ceil() as u32).min(width);
@@ -861,7 +849,6 @@ mod copy {
         let stretch = if client_height > 0 { back_height as f32 / client_height as f32 } else { 1.0 };
         let asked = percent as f32 / 100.0;
         let steps = if percent == 100 { 8.0 } else { 16.0 };
-        // One output pixel per original font pixel at the smallest size.
         ((dpi as f32 / 96.0 * AT_96_DPI * stretch * asked * steps).round() / steps).clamp(0.5, 4.0)
     }
 
@@ -885,7 +872,10 @@ mod copy {
     fn fit_corner(panel: &Panel, output: Output, dpi: u32, client_height: u32) -> Option<Look> {
         let Output { width, height, panel_percent, .. } = output;
         let at = |percent| scale_for(dpi, client_height, height, percent);
-        let mut look = Look::corner(at(panel_percent.unwrap_or(100)));
+        let mut look = match panel_percent {
+            Some(super::COMPACT_PANEL) => Look { margin: 5, row: super::GLYPH_H, ..Look::corner(at(75)) },
+            _ => Look::corner(at(panel_percent.unwrap_or(100))),
+        };
         let (w, h) = size(panel, &look);
         let fits = |look: Look| {
             look.px(w + 2 * CORNER_INSET) <= width && look.px(h + 2 * CORNER_INSET) <= height
@@ -1059,7 +1049,6 @@ mod copy {
             for (percent, expected) in [(75, 0.5625), (100, 0.75), (125, 0.9375), (150, 1.125), (200, 1.5)] {
                 assert_eq!(scale_for(96, 1080, 1080, percent), expected);
             }
-            assert_eq!(scale_for(96, 1440, 1440, 50), 0.5);
             assert_eq!(scale_for(120, 1080, 1080, 100), 1.0);
             assert_eq!(scale_for(144, 2160, 2160, 200), 2.25);
             assert_eq!(scale_for(144, 2160, 1080, 200), 1.125);
@@ -1083,6 +1072,31 @@ mod copy {
         }
 
         #[test]
+        fn compact_keeps_small_text_and_tightens_both_panels() {
+            for lines in [1, 18] {
+                let mut rows = vec![Row { band: Band::Head, spans: vec![] }];
+                let span = Span { column: 0, text: "1% low".into(), tone: Tone::Text };
+                rows.extend(vec![Row { band: Band::Plain, spans: vec![span] }; lines]);
+                let panel = Panel { columns: 30, rows };
+                for dpi in [96, 120, 144, 192] {
+                    let layout = |percent| {
+                        let output = Output {
+                            width: 2560, height: 1440, format: DXGI_FORMAT_R8G8B8A8_UNORM,
+                            panel_percent: Some(percent),
+                        };
+                        fit_corner(&panel, output, dpi, output.height).unwrap()
+                    };
+                    let compact = layout(50);
+                    let small = layout(75);
+                    assert_eq!(compact.scale, small.scale);
+                    let a = raster(&panel, compact);
+                    let b = raster(&panel, small);
+                    assert!(a.width < b.width && a.height < b.height);
+                }
+            }
+        }
+
+        #[test]
         fn large_panels_fit_both_axes_down_to_the_glyph_floor() {
             let row = Row { spans: vec![Span { column: 0, text: "x".repeat(30), tone: Tone::Text }], band: Band::Plain };
             let panel = Panel { columns: 30, rows: vec![row; 40] };
@@ -1098,10 +1112,6 @@ mod copy {
                 assert_eq!(fit(width, 2160, 96, Some(200)), Some(look));
                 assert_eq!(fit(3840, height, 96, Some(200)), Some(look));
             }
-            let half = fit(2560, 1440, 96, Some(50)).unwrap();
-            let small = fit(2560, 1440, 96, Some(75)).unwrap();
-            assert!(raster(&panel, half).width < raster(&panel, small).width);
-            assert_eq!(fit(2560, 1440, 192, Some(50)), fit(2560, 1440, 96, Some(100)));
             // Even 75% at 200% desktop DPI would exceed a 720p output.
             for percent in [75, 100, 200] {
                 let look = fit(1280, 720, 192, Some(percent)).unwrap();
@@ -1119,20 +1129,6 @@ mod copy {
 #[cfg(test)]
 mod theme_tests {
     use super::*;
-
-    #[test]
-    fn minimum_f9_size_preserves_native_digit_strokes() {
-        let look = Look::corner(0.5);
-        let mut panel = Panel { columns: 10, rows: vec![Row { band: Band::Plain, spans: vec![] }] };
-        let blank = raster(&panel, look);
-        let digits = "0123456789";
-        panel.rows[0].spans.push(Span { column: 0, text: digits.into(), tone: Tone::Text });
-        let image = raster(&panel, look);
-        let ink: Vec<_> = image.pixels.iter().zip(&blank.pixels).filter(|(a, b)| a != b).collect();
-        let strokes: u32 = digits.chars().flat_map(font::rows).map(u8::count_ones).sum();
-        assert_eq!(ink.len(), strokes as usize);
-        assert!(ink.iter().all(|(pixel, _)| **pixel == tone(Tone::Text)));
-    }
 
     #[test]
     fn small_f9_glyphs_keep_the_last_partial_column() {

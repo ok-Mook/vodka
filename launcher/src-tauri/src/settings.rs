@@ -53,6 +53,9 @@ fn entry(line: &str) -> Option<(&str, &str)> {
 }
 
 fn parse_value(def: &title::Setting, value: &str) -> Option<&'static str> {
+    if def.key == "panel_scale" && value == "50%" {
+        return Some("compact");
+    }
     if value.eq_ignore_ascii_case(DEFAULT) {
         return Some(DEFAULT);
     }

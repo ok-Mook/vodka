@@ -148,6 +148,7 @@ fn state() -> std::sync::MutexGuard<'static, Option<State>> {
 /// The choice of `s` whose text is `value` (any case) or whose number it
 /// is; `Some(None)` for `default`, `None` if it is neither.
 fn parse(s: &Setting, value: &str) -> Option<Pick> {
+    let value = if s.target == Target::PanelScale && value == "50%" { "compact" } else { value };
     if value.eq_ignore_ascii_case("default") {
         return Some(None);
     }
@@ -169,6 +170,9 @@ fn parse(s: &Setting, value: &str) -> Option<Pick> {
 /// equivalent factor (1.2). A bare percentage is unique to this setting.
 fn parse_panel_scale_env(text: &str) -> Option<f64> {
     let text = text.trim();
+    if text.eq_ignore_ascii_case("compact") {
+        return Some(0.5);
+    }
     if let Ok(percent) = text.parse::<f64>()
         && (50.0..=200.0).contains(&percent)
     {
@@ -1196,7 +1200,7 @@ mod tests {
         assert_eq!(parse(def, "default"), Some(None));
         assert!(file::default_text().contains("panel_scale = default\n"));
         for (text, factor) in [
-            ("50", 0.5), ("50%", 0.5), ("0.5", 0.5),
+            ("compact", 0.5), ("50", 0.5), ("50%", 0.5), ("0.5", 0.5),
             ("120", 1.2), ("120%", 1.2), ("1.2", 1.2), (" 75 % ", 0.75),
             ("0.75", 0.75), ("200", 2.0), ("2", 2.0), ("200%", 2.0),
         ] {
@@ -1253,7 +1257,7 @@ mod tests {
             assert_eq!(panel_scale(), 75);
             for (label, percent) in [
                 ("100%", 100), ("125%", 125), ("150%", 150), ("200%", 200), ("default", 100),
-                ("50%", 50), ("75%", 75),
+                ("compact", 50), ("75%", 75),
             ] {
                 press(CONFIRM);
                 press(RIGHT);

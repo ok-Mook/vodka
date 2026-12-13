@@ -313,6 +313,7 @@ export default {
   "Draw distance scale": "표시 거리 배율",
   "Draws at a lower resolution and upscales the picture.": "낮은 내부 해상도로 렌더링한 뒤 고해상도로 업스케일합니다.",
   "Drive-By Aim": "차량 사격 조준",
+  "Compact": "간결하게",
   "Performance overlay size": "성능 오버레이 크기",
   "PlayStation input": "PlayStation 입력",
   "Native input": "네이티브",

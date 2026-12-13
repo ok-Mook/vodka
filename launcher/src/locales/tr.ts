@@ -278,6 +278,7 @@ export default {
   "Downloading…": "İndiriliyor…",
   "Draw distance scale": "Görüş mesafesi çarpanı",
   "Drive-By Aim": "Araçtan nişan al",
+  "Compact": "Kompakt",
   "Performance overlay size": "Performans göstergesi boyutu",
   "PlayStation input": "PlayStation girişi",
   "Native input": "Yerel",

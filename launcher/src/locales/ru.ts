@@ -328,6 +328,7 @@ export default {
   "Draw distance scale": "Дальность прорисовки",
   "Draws at a lower resolution and upscales the picture.": "Рендерит в более низком разрешении и масштабирует изображение.",
   "Drive-By Aim": "Прицеливание из транспорта",
+  "Compact": "Компактный",
   "Performance overlay size": "Размер панели производительности",
   "PlayStation input": "Ввод с контроллера PlayStation",
   "Native input": "Прямой",

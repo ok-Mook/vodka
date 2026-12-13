@@ -247,6 +247,7 @@ export default {
   "Open shader cache": "Abrir cache de shaders",
   "Optional. Mods here load first.": "Opcional. Os mods desta pasta são carregados primeiro.",
   "Other downloads": "Outros downloads",
+  "Compact": "Compacto",
   "Performance overlay size": "Tamanho da sobreposição de desempenho",
   "Plugins": "Plugins",
   "Processed": "Processados",

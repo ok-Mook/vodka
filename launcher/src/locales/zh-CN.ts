@@ -308,6 +308,7 @@ export default {
   "Draw distance scale": "绘制距离比例",
   "Draws at a lower resolution and upscales the picture.": "以较低分辨率渲染，再放大画面。",
   "Drive-By Aim": "驾车瞄准",
+  "Compact": "紧凑",
   "Performance overlay size": "性能监控面板大小",
   "PlayStation input": "PlayStation 输入",
   "Native input": "原生",
